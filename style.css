@@ -45,3 +45,9 @@ h1 span { color: var(--accent); }
 #crop-cv { width: 100%; max-width: 320px; aspect-ratio: 1; border-radius: 20px; touch-action: none; background: #2b2420; }
 #crop-zoom { width: 100%; max-width: 320px; margin-top: 12px; accent-color: var(--accent); }
 #clip-video { width: 100%; max-height: 55vh; border-radius: 16px; background: #000; }
+
+.voices { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; }
+.vlab { font-size: 13px; font-weight: 800; color: #9a8a76; margin-right: 2px; }
+.vchip { padding: 8px 12px; border-radius: 999px; border: 2px solid #f0e2cc; font-weight: 800; font-size: 14px; background: #fff; transition: transform .12s; }
+.vchip.on { border-color: var(--accent); background: var(--accent); color: #fff; }
+.vchip:active { transform: scale(.94); }

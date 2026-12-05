@@ -28,6 +28,12 @@
     <h1>Slap<span>Box</span></h1>
     <p class="sub">Put anyone's face on the dummy. Then slap it, kick it, or throw a chappal.</p>
     <input id="in-name" maxlength="12" autocomplete="off" placeholder="Their name (optional)">
+    <div class="voices" role="group" aria-label="Their voice when hit">
+      <span class="vlab">Voice</span>
+      <button class="vchip" data-voice="boy">👦 Boy</button>
+      <button class="vchip" data-voice="girl">👧 Girl</button>
+      <button class="vchip" data-voice="off">🔇 Off</button>
+    </div>
     <div class="row">
       <label class="big-btn">📷<span>Take a photo</span><input id="in-cam" type="file" accept="image/*" capture="user"></label>
       <label class="big-btn">🖼️<span>Pick a photo</span><input id="in-file" type="file" accept="image/*"></label>

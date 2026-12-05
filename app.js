@@ -9,6 +9,7 @@ let W = 0, H = 0, DPR = 1, U = 10, floorY = 0, hudTop = 70;
 const SKIN = '#F2C29B', SKIN_D = '#D99B70', INK = '#1E1A16', ACCENT = '#FF4D2E';
 const SHIRTS = ['#2F7BF6', '#13A67A', '#8B5CF6', '#F59E0B', '#EC4899'];
 const state = {
+  voice: 'boy',
   tool: 'slap', name: '', face: null, shirt: SHIRTS[Math.floor(Math.random() * SHIRTS.length)],
   counts: { slap: 0, kick: 0, chappal: 0 }, total: 0,
   combo: 0, comboT: 0, comboShow: 0, shake: 0, hint: '', hintT: 0, time: 0,
@@ -189,6 +190,7 @@ function addHit(kind) {
   state.comboT = 1.1;
   if (state.combo >= 3) state.comboShow = 1;
   if (state.combo >= 6) C.dizzy = Math.max(C.dizzy, 2.4);
+  if (state.combo >= 4 && state.combo % 4 === 0) say('combo', true); else say(kind);
 }
 
 const WORDS = {
@@ -718,6 +720,7 @@ function audio() {
     if (AC.createMediaStreamDestination) { recDest = AC.createMediaStreamDestination(); master.connect(recDest); }
     const n = Math.floor(AC.sampleRate * 0.6); noiseBuf = AC.createBuffer(1, n, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    setTimeout(() => loadVoice(state.voice), 0);
   }
   if (AC.state === 'suspended') AC.resume();
   return AC;
@@ -759,6 +762,45 @@ function sfxBump(p) {
   const n = noiseNode(t, 0.06), lp = a.createBiquadFilter(), g2 = a.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900;
   env(g2, t, 0.4 * p + 0.03, 0.002, 0.05); n.connect(lp).connect(g2).connect(master);
 }
+// ---------- voices: a boy and a girl, 1-2 words each (recorded with ElevenLabs, two takes of most lines) ----------
+const VOICE_LINES = {
+  boy: { slap: ['01A', '01B', '02A', '02B', '03A', '03B'], kick: ['04A', '04B', '05B'], chappal: ['06B', '07A', '07B', '08A', '08B'], combo: ['09A', '09B', '10A'] },
+  girl: { slap: ['01A', '01B', '02A', '02B', '03A', '03B'], kick: ['04A', '04B', '05A', '05B'], chappal: ['06A', '07A', '07B', '08A', '08B'], combo: ['09A', '09B', '10A', '10B'] },
+};
+const vbuf = {}; // 'boy01A' -> AudioBuffer (or the promise while it loads)
+let vSrc = null, vGain = null, vBusy = 0, vLast = '';
+function decodeAB(ab) { return new Promise((res, rej) => { const p = AC.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }); }
+function loadVoice(who) {
+  if (!AC || !VOICE_LINES[who]) return Promise.resolve();
+  const ids = [...new Set(Object.values(VOICE_LINES[who]).flat())];
+  return Promise.all(ids.map(id => {
+    const k = who + id;
+    if (!vbuf[k]) vbuf[k] = fetch(`voices/${k}.mp3`).then(r => r.arrayBuffer()).then(decodeAB).then(b => (vbuf[k] = b)).catch(e => { delete vbuf[k]; console.warn('voice', k, e); });
+    return vbuf[k];
+  }));
+}
+// kind: slap | kick | chappal | combo. Only one voice at a time; force cuts the current one short (combo lines)
+function say(kind, force) {
+  const who = state.voice; if (!AC || !VOICE_LINES[who]) return;
+  const now = AC.currentTime;
+  if (now < vBusy && !force) return;
+  const ready = VOICE_LINES[who][kind].filter(id => vbuf[who + id] instanceof AudioBuffer);
+  let list = ready.filter(id => id.slice(0, 2) !== vLast.slice(0, 2)); // not the same line twice in a row
+  if (!list.length) list = ready; if (!list.length) return;
+  if (vSrc && now < vBusy) { try { vGain.gain.setTargetAtTime(0.0001, now, 0.015); vSrc.stop(now + 0.06); } catch (e) { } }
+  const id = pick(list), buf = vbuf[who + id], t = now + 0.05;
+  vSrc = AC.createBufferSource(); vGain = AC.createGain(); vSrc.buffer = buf; vGain.gain.value = 1;
+  vSrc.connect(vGain).connect(master); vSrc.start(t);
+  vBusy = t + buf.duration + 0.12; vLast = id;
+}
+function setVoice(v, preview) {
+  state.voice = VOICE_LINES[v] ? v : 'off';
+  try { localStorage.setItem('sb-voice', state.voice); } catch (e) { }
+  document.querySelectorAll('.vchip').forEach(b => b.classList.toggle('on', b.dataset.voice === state.voice));
+  if (preview) audio(); // a tap on a chip: sound may start now (never on page load)
+  if (AC) loadVoice(state.voice).then(() => { if (preview) say('slap', true); });
+}
+
 function vibrate(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } }
 
 // ---------- input: everything is a swipe ----------
@@ -956,6 +998,9 @@ document.getElementById('crop-back').addEventListener('click', () => { show(shee
 document.getElementById('btn-dummy').addEventListener('click', () => { audio(); finishFace(null); });
 document.getElementById('btn-face').addEventListener('click', () => { show(sheetStart, true); });
 
+document.querySelectorAll('.vchip').forEach(b => b.addEventListener('click', () => setVoice(b.dataset.voice, true)));
+setVoice((() => { try { return localStorage.getItem('sb-voice'); } catch (e) { return null; } })() || 'boy');
+
 // ---------- record a clip ----------
 const recBtn = document.getElementById('btn-rec'), recLabel = document.getElementById('rec-label');
 const sheetClip = document.getElementById('sheet-clip'), clipVideo = document.getElementById('clip-video');
@@ -1024,4 +1069,5 @@ window.__sb = {
   face(c, name) { document.getElementById('in-name').value = name || ''; finishFace(c); },
   start: () => { show(sheetStart, false); },
   pause: on => { paused = on; },
+  voice: v => setVoice(v), say, get vbuf() { return vbuf; }, get vLast() { return vLast; },
 };
