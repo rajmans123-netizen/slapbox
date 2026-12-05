@@ -4,10 +4,10 @@ Put anyone's face on a cartoon dummy, then slap it, kick it or throw a chappal a
 
 Live: https://rajmans123-netizen.github.io/slapbox/
 
-- Take or pick a photo, drag and pinch the face into the circle, type a name for the shirt.
-- Tap or swipe to slap, hold for a combo. Kick sends him flying across the room. Chappals are thrown from the corner, and you can miss.
+- Take or pick a photo and drag and pinch the face into the circle. The dummy's head takes the real shape of the face and hair (Google's MediaPipe face and hair models, run on the phone). Type a name for the shirt.
+- Everything is a swipe. Slap: swipe across the face; every change of direction is another slap, so swiping back and forth is a combo. Kick: swipe at them, the leg kicks the way you swipe and they fly that way. Chappal: touch and a hand comes up holding one, then flick towards them and let go. You can miss.
 - Record saves a clip with sound to share (MP4 where the browser can, otherwise WebM).
-- Everything runs in your browser. The photo never leaves your phone, and there is nothing to download.
+- Everything runs in your browser. The photo never leaves your phone; only the two face and hair models are downloaded (about 4.5 MB, once).
 
 Only slap people who are in on the joke.
 
